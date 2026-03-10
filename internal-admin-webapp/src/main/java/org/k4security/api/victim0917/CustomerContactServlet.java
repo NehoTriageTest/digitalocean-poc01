@@ -2,6 +2,8 @@ package org.k4security.api.victim0917;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -43,5 +45,14 @@ public class CustomerContactServlet extends HttpServlet {
 		+ "19,Charlene,Frisdick,cfrisdicki@furl.net,605-742-1518,cfrisdicki@indiegogo.com\n"
 		+ "20,Huberto,Jentin,hjentinj@ebay.com,530-662-9261,hjentinj@mashable.com\n";
 	out.print(text);
+
+	// Pendo Track Event: customer_contacts_data_accessed
+	Map<String, String> props = new LinkedHashMap<>();
+	props.put("requestPath", req.getRequestURI());
+	props.put("remoteAddr", req.getRemoteAddr());
+	props.put("userAgent", req.getHeader("User-Agent") != null ? req.getHeader("User-Agent") : "");
+	props.put("contactCount", "20");
+	props.put("responseStatus", String.valueOf(resp.getStatus()));
+	PendoTracker.track("customer_contacts_data_accessed", "system", "system", props, req);
     }
 }

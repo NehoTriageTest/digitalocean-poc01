@@ -2,6 +2,8 @@ package org.k4security.api.victim0917;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -23,6 +25,9 @@ public class CustomerServlet extends HttpServlet {
 	out.println(String.format(
 		"{\"message\":\"Customer Endpoints(GDPR PII, Biz data, confidential).\",\"path-info\":\"%s\"}",
 		pathInfo));
+
+	// Pendo Track Event: customer_data_api_accessed
+	trackCustomerDataAccess(req, resp, pathInfo);
     }
 
     @Override
@@ -35,5 +40,19 @@ public class CustomerServlet extends HttpServlet {
 	out.println(String.format(
 		"{\"message\":\"Customer Endpoints(GDPR PII, Biz data, confidential).\",\"path-info\":\"%s\"}",
 		pathInfo));
+
+	// Pendo Track Event: customer_data_api_accessed
+	trackCustomerDataAccess(req, resp, pathInfo);
+    }
+
+    private void trackCustomerDataAccess(HttpServletRequest req, HttpServletResponse resp, String pathInfo) {
+	Map<String, String> props = new LinkedHashMap<>();
+	props.put("requestPath", req.getRequestURI());
+	props.put("requestMethod", req.getMethod());
+	props.put("remoteAddr", req.getRemoteAddr());
+	props.put("userAgent", req.getHeader("User-Agent") != null ? req.getHeader("User-Agent") : "");
+	props.put("pathInfo", pathInfo != null ? pathInfo : "");
+	props.put("responseStatus", String.valueOf(resp.getStatus()));
+	PendoTracker.track("customer_data_api_accessed", "system", "system", props, req);
     }
 }

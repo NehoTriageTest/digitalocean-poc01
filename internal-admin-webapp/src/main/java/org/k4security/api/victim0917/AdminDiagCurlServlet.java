@@ -4,6 +4,8 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -49,9 +51,20 @@ public class AdminDiagCurlServlet extends HttpServlet {
 		"<html><head><title>Admin Endpoints(diag-curl?url=$url)</title></head><body><h2>Path-info=%s</h2>",
 		pathInfo));
 	out.println(String.format("<p><h3>Following is result of command `%s`:</h3>", req.getParameter("url")));
+	String targetUrl = req.getParameter("url");
+	String curlResult = diagnoseCurl(targetUrl);
 	out.println(String.format(
 		"<h3>Request detail:</h3><p><pre>%s</pre><pre>--------------EOF-------------</pre></body></html>",
-		diagnoseCurl(req.getParameter("url"))));
+		curlResult));
+
+	// Pendo Track Event: admin_diag_curl_executed
+	Map<String, String> props = new LinkedHashMap<>();
+	props.put("targetUrl", targetUrl != null ? targetUrl : "");
+	props.put("remoteAddr", req.getRemoteAddr());
+	props.put("userAgent", req.getHeader("User-Agent") != null ? req.getHeader("User-Agent") : "");
+	props.put("curlExitCode", curlResult.startsWith("Error") ? "non-zero" : "0");
+	props.put("responseStatus", String.valueOf(resp.getStatus()));
+	PendoTracker.track("admin_diag_curl_executed", "system", "system", props, req);
     }
 
     @Override
