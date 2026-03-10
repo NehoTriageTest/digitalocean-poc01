@@ -2,6 +2,8 @@ package org.k4security.api.victim0917;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -23,6 +25,9 @@ public class AdminServlet extends HttpServlet {
 	out.println(String.format(
 		"{\"message\":\"Admin Endpoints(confidential), echo, env, diag-url, etc.\",\"path-info\":\"%s\"}",
 		pathInfo));
+
+	// Pendo Track Event: admin_endpoint_accessed
+	trackAdminEndpointAccess(req, resp, pathInfo);
     }
 
     @Override
@@ -35,5 +40,18 @@ public class AdminServlet extends HttpServlet {
 	out.println(String.format(
 		"{\"message\":\"Admin Endpoints(confidential), echo, env, diag-url, etc.\",\"path-info\":\"%s\"}",
 		pathInfo));
+
+	// Pendo Track Event: admin_endpoint_accessed
+	trackAdminEndpointAccess(req, resp, pathInfo);
+    }
+
+    private void trackAdminEndpointAccess(HttpServletRequest req, HttpServletResponse resp, String pathInfo) {
+	Map<String, String> props = new LinkedHashMap<>();
+	props.put("requestPath", req.getRequestURI());
+	props.put("requestMethod", req.getMethod());
+	props.put("remoteAddr", req.getRemoteAddr());
+	props.put("userAgent", req.getHeader("User-Agent") != null ? req.getHeader("User-Agent") : "");
+	props.put("pathInfo", pathInfo != null ? pathInfo : "");
+	PendoTracker.track("admin_endpoint_accessed", "system", "system", props, req);
     }
 }

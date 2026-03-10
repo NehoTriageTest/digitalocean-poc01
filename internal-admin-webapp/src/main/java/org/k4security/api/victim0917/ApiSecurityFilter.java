@@ -2,6 +2,8 @@ package org.k4security.api.victim0917;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -64,10 +66,27 @@ public class ApiSecurityFilter implements Filter {
 	String providedSecret = httpRequest.getHeader(this.secretHeader);
 
 	if (this.sharedSecret.equals(providedSecret)) {
+	    // Pendo Track Event: api_authentication_succeeded
+	    Map<String, String> successProps = new LinkedHashMap<>();
+	    successProps.put("requestPath", httpRequest.getRequestURI());
+	    successProps.put("requestMethod", httpRequest.getMethod());
+	    successProps.put("remoteAddr", httpRequest.getRemoteAddr());
+	    successProps.put("userAgent", httpRequest.getHeader("User-Agent") != null ? httpRequest.getHeader("User-Agent") : "");
+	    PendoTracker.track("api_authentication_succeeded", "system", "system", successProps, httpRequest);
+
 	    // Both IP and secret are valid, continue the filter chain
 	    chain.doFilter(request, response);
 	    return;
 	}
+
+	// Pendo Track Event: api_authentication_failed
+	Map<String, String> failProps = new LinkedHashMap<>();
+	failProps.put("requestPath", httpRequest.getRequestURI());
+	failProps.put("requestMethod", httpRequest.getMethod());
+	failProps.put("remoteAddr", httpRequest.getRemoteAddr());
+	failProps.put("userAgent", httpRequest.getHeader("User-Agent") != null ? httpRequest.getHeader("User-Agent") : "");
+	failProps.put("failureReason", providedSecret == null ? "missing_secret" : "invalid_secret");
+	PendoTracker.track("api_authentication_failed", "system", "system", failProps, httpRequest);
 
 	// Handle cases where the secret is invalid
 	httpResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED); // 401 Unauthorized
